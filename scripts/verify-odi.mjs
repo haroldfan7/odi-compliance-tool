@@ -162,10 +162,23 @@ if (stage === 's1d' || stage === 'full' || (stage === 'auto' && fs.existsSync(s1
     const text = fs.readFileSync(s1dFile, 'utf8');
     const idMatches = text.match(/\b(?:ST837|NDRC49|MOFCOM3|MOFCOM2018|SAFE2024|SAFE37|SAFE13|SAFE29|SASAC27|SASAC70|FIN)-[A-Z0-9]+\b/g) || [];
     const uniqueIds = new Set(idMatches);
-    if (uniqueIds.size < 10) {
-      fail(`法规总汇编中可识别的 statuteId 数量过少 (${uniqueIds.size} < 10)`);
+    const tableFirstColIds = [];
+    for (const line of text.split(/\r?\n/)) {
+      const m = line.match(/^\|\s*`((?:ST837|NDRC49|MOFCOM3|MOFCOM2018|SAFE2024|SAFE37|SAFE13|SAFE29|SASAC27|SASAC70|FIN)-[A-Z0-9]+)`\s*\|/);
+      if (m) tableFirstColIds.push(m[1]);
+    }
+    const seenTableIds = new Set();
+    const dupTableIds = new Set();
+    for (const id of tableFirstColIds) {
+      if (seenTableIds.has(id)) dupTableIds.add(id);
+      seenTableIds.add(id);
+    }
+    if (uniqueIds.size < 10 || tableFirstColIds.length < 10) {
+      fail(`法规总汇编中可识别的 statuteId 数量过少 (${uniqueIds.size} / 表格定义 ${tableFirstColIds.length})`);
+    } else if (dupTableIds.size > 0) {
+      fail(`法规总汇编表格首列存在重复 statuteId 定义: ${Array.from(dupTableIds).join(', ')}`);
     } else {
-      pass('法规总汇编 statuteId 编码检查', `共识别 ${uniqueIds.size} 个唯一 statuteId`);
+      pass('法规总汇编 statuteId 编码检查', `表格首列共定义 ${seenTableIds.size} 个唯一 statuteId（0 重复）`);
     }
   }
 }
@@ -297,16 +310,40 @@ if (shouldRunEngineChecks) {
             if (p?.input) testInputs.push(p.input);
           }
           const dangling = new Set();
-          for (const inp of testInputs) {
-            const res = engineObj.evaluate(inp);
+          const unionMismatch = [];
+          for (let i = 0; i < testInputs.length; i += 1) {
+            const res = engineObj.evaluate(testInputs[i]);
+            const expectedUnion = new Set();
+            for (const step of res.roadmapSteps || []) {
+              for (const sid of step.statuteIds || []) expectedUnion.add(sid);
+            }
+            for (const row of res.matrix || []) {
+              if (!row.visible) continue;
+              for (const col of ['preApproval', 'preFilingOrReport', 'postEvent', 'annualRoutine']) {
+                for (const item of row.columns?.[col] || []) {
+                  for (const sid of item.statuteIds || []) expectedUnion.add(sid);
+                }
+              }
+            }
+            for (const warn of res.warnings || []) {
+              for (const sid of warn.statuteIds || []) expectedUnion.add(sid);
+            }
+            const citedSet = new Set(res.citedStatutes || []);
+            if (citedSet.size !== (res.citedStatutes || []).length ||
+                citedSet.size !== expectedUnion.size ||
+                Array.from(expectedUnion).some((sid) => !citedSet.has(sid))) {
+              unionMismatch.push(`case#${i}`);
+            }
             for (const sid of res.citedStatutes || []) {
               if (!validIds.has(sid)) dangling.add(sid);
             }
           }
           if (dangling.size > 0) {
             fail(`发现悬空法条引用 statuteId（未收录于 statutes-data.js）: ${Array.from(dangling).join(', ')}`);
+          } else if (unionMismatch.length > 0) {
+            fail(`citedStatutes 与步骤/矩阵/预警引证并集不一致: ${unionMismatch.join(', ')}`);
           } else {
-            pass('法条引证交叉完整性', `已校验 ${testInputs.length} 组场景，0 个悬空 statuteId`);
+            pass('法条引证交叉完整性', `已校验 ${testInputs.length} 组场景，0 个悬空 statuteId，并集一致`);
           }
         }
       }
