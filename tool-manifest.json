@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "entryDir": "odi-compliance",
+  "ruleBaseline": "auto",
+  "ruleBaselineSourceFile": "index.html",
+  "ruleBaselinePattern": "规则基准\\s*(\\d{4}\\.\\d{2})",
+  "ruleBaselineFallback": "2026.12",
+  "requiredFiles": [
+    "index.html",
+    "css/styles.css",
+    "css/print.css",
+    "js/statutes-data.js",
+    "js/presets-data.js",
+    "js/rules-engine.js",
+    "js/ui-form.js",
+    "js/ui-views.js",
+    "js/ui-drawer-export.js",
+    "js/app.js"
+  ],
+  "webIncludes": [
+    "index.html",
+    "css",
+    "js"
+  ],
+  "zipRootFolderName": "ODI合规可视化判断系统",
+  "zipIncludes": [
+    "index.html",
+    "README.md",
+    "css",
+    "js"
+  ]
+}
