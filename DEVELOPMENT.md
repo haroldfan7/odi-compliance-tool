@@ -240,7 +240,7 @@ flowchart TD
 | 任务 ID | 阶段 | 任务名称 | 前置依赖 | 可并行组 | 推荐执行方式 | 客观验收命令 | 状态 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **T00** | Stage 0 | 初始化工程底座、`verify-odi.mjs` 门禁与 GitOps CI 自动合并流 | 无 | — | 主 Agent 直接执行 | `npm run verify` + CI `verify` | `[x]` |
-| **T01a** | Stage 1 | 法研专线 A：国务院 837 号令 × 发改委 49 号令 | `T00` | `T01b, T01c` | 联网法研子 Agent 1 | `node scripts/verify-odi.mjs --stage s1` | `[ ]` |
+| **T01a** | Stage 1 | 法研专线 A：国务院 837 号令 × 发改委 49 号令 | `T00` | `T01b, T01c` | 联网法研子 Agent 1 | `node scripts/verify-odi.mjs --stage s1` | `[x]` |
 | **T01b** | Stage 1 | 法研专线 B：商务部 3 号令 / 2018 办法 / 2026 衔接 | `T00` | `T01a, T01c` | 联网法研子 Agent 2 | `node scripts/verify-odi.mjs --stage s1` | `[ ]` |
 | **T01c** | Stage 1 | 法研专线 C：外汇局 2024 指引/37/13 + 国资/金融/安审 | `T00` | `T01a, T01b` | 联网法研子 Agent 3 | `node scripts/verify-odi.mjs --stage s1` | `[ ]` |
 | **T01d** | Stage 1 | 法规总汇编归拢、衔接消解与 `statuteId` 编码表 | `T01a, T01b, T01c` | — | 主 Agent 汇总校验 | `node scripts/verify-odi.mjs --stage s1d` | `[ ]` |
