@@ -254,7 +254,7 @@ flowchart TD
 | **T06** | Stage 3 | 法条抽屉、Markdown 导出、A4 打印与移动端/微信适配 | `T05b` | — | 前端编码 Agent | `npm run verify` | `[x]` |
 | **T07** | Stage 4 | 全量离线门禁收口与规则-法条独立核验报告 | `T04, T06` | — | 主 Agent / 核验执行 | `npm run verify` | `[x]` |
 | **T08** | Stage 4 | 生成 `tool-manifest.json`、上架律师工作站并全站门禁全绿 | `T07` | — | 主 Agent 集成 | `npm run verify` (双仓均 0) | `[x]` |
-| **T09** | Optional | 独立仓库 GitHub Actions 跨仓自动同步（按需） | `T08` | — | 按需触发 | 远端 CI 绿灯 | `[ ]` |
+| **T09** | Optional | 独立仓库 GitHub Actions 跨仓自动同步（按需） | `T08` | — | 按需触发 | 远端 CI 绿灯 | `[x]` |
 
 ---
 
