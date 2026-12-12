@@ -302,6 +302,33 @@ if (shouldRunEngineChecks) {
         // 若法条库与预设都存在，自动校验所有预设与默认场景引用的 statuteId 无悬空
         if (statutesObj) {
           const validIds = new Set(Object.keys(statutesObj));
+          const engineSrc = fs.readFileSync(engineJs, 'utf8');
+          const staticEngineIds = new Set(
+            engineSrc.match(/\b(?:ST837|NDRC49|MOFCOM3|MOFCOM2018|SAFE2024|SAFE37|SAFE13|SAFE29|SASAC27|SASAC70|FIN)-[A-Z0-9]+\b/g) || []
+          );
+          const staticDangling = Array.from(staticEngineIds).filter((sid) => !validIds.has(sid));
+          if (staticDangling.length > 0) {
+            fail(`rules-engine.js 静态源码存在悬空 statuteId: ${staticDangling.join(', ')}`);
+          } else {
+            pass('引擎静态法条引用完整性', `rules-engine.js 静态引用 ${staticEngineIds.size} 个 statuteId 全部收录于 statutes-data.js`);
+          }
+
+          if (fs.existsSync(s1dFile)) {
+            const s1dText = fs.readFileSync(s1dFile, 'utf8');
+            const docTableIds = [];
+            for (const line of s1dText.split(/\r?\n/)) {
+              const m = line.match(/^\|\s*`((?:ST837|NDRC49|MOFCOM3|MOFCOM2018|SAFE2024|SAFE37|SAFE13|SAFE29|SASAC27|SASAC70|FIN)-[A-Z0-9]+)`\s*\|/);
+              if (m) docTableIds.push(m[1]);
+            }
+            const missingInJs = docTableIds.filter((sid) => !validIds.has(sid));
+            const extraInJs = Array.from(validIds).filter((sid) => !docTableIds.includes(sid));
+            if (missingInJs.length > 0 || extraInJs.length > 0) {
+              fail(`法规总汇编与 statutes-data.js 编码不一致 (missing=${missingInJs.join(',')}; extra=${extraInJs.join(',')})`);
+            } else {
+              pass('法规总汇编 × statutes-data.js 双向一致', `${validIds.size} 条 statuteId 100% 一一对应`);
+            }
+          }
+
           const testInputs = [{}];
           const presetList = Array.isArray(presetsObj)
             ? presetsObj
@@ -402,8 +429,12 @@ if (shouldRunUiChecks) {
           fail(`离线红线违规: ${rel} 使用了 fetch() 或 XMLHttpRequest（file:// 打开会触发 CORS 阻断）`);
         }
       }
+      const absMatch = content.match(/保证通过|必然获批|肯定免办|确定可办|确定免办|100%\s*通过/);
+      if (absMatch) {
+        fail(`执业合规红线违规: ${rel} 出现绝对化承诺用语 "${absMatch[0]}"`);
+      }
     }
-    pass('零外链 CDN 与离线无 fetch 检查', `扫描 ${appFiles.length} 个静态产物文件`);
+    pass('零外链 CDN、离线无 fetch 与执业合规用语检查', `扫描 ${appFiles.length} 个静态产物文件`);
 
     const html = fs.readFileSync(indexHtml, 'utf8');
     if (/<script\b[^>]*type=["']module["']/i.test(html)) {
@@ -442,11 +473,19 @@ if (shouldRunUiChecks) {
         'css/styles.css',
         'css/print.css',
         'js/app.js',
+        'js/ui-views.js',
+        'js/ui-drawer-export.js',
         'README.md',
       ]) {
         if (!fs.existsSync(path.join(appDir, relReq))) {
           fail(`full 模式缺少必要产物: odi-compliance/${relReq}`);
         }
+      }
+      const auditReportFile = path.join(docsDir, '规则与法条独立核验报告.md');
+      if (!fs.existsSync(auditReportFile)) {
+        fail('full 模式缺少独立核验报告: docs/规则与法条独立核验报告.md');
+      } else {
+        checkNoTodoPlaceholders(auditReportFile, 'docs/规则与法条独立核验报告.md');
       }
     }
   }
