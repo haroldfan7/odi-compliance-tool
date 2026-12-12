@@ -47,16 +47,20 @@
 - 全站仅用系统原生宋体栈（标题）+ 系统黑体栈（正文/表单/表格）；严禁大色块卡片墙、毛玻璃、花哨渐变、厚重阴影或花哨动画。
 - 保持桌面端可读字号与留白，手机端及微信内置浏览器零横向溢出，`@media print` 输出清爽 A4 初筛核查底稿。
 
-### 5. 隐私脱敏与律师执业合规红线
-- 严禁写入任何真实客户名称、具体项目代码、真实律师姓名、律所名称或个人微信号。
+### 5. 公开仓库隐私脱敏与律师执业合规红线
+- **全仓公开脱敏**：本仓库（`haroldfan7/odi-compliance-tool`）为 GitHub **Public 公开仓库**。严禁在任何代码、文档（含 `docs/` 法研汇编与核验报告）、测试用例或 Git 提交信息中写入真实客户名称、具体项目代码、真实律师姓名、律所名称或个人微信号；所有案例与预设必须基于公开法律法规抽象。
 - `odi-compliance/index.html` 必须显式包含 **`规则基准 2026.12`** 与字面量 **`免责提示`**（满足 `律师工作站/scripts/verify-build.mjs` 静态门禁检查）。
-- `docs/` 与 `tests/` 为内部研发与核验资产，绝不纳入 `tool-manifest.json` 发布白名单，绝不进入公开站点。
+- `docs/` 与 `tests/` 为研发与核验资产，绝不纳入 `tool-manifest.json` 发布白名单，绝不进入公开站点的静态工具目录。
 
-### 6. 法规跨模型实质复核与工程反内耗铁律
-- **强制法规跨模型实质复核（`T02r`）**：对法律合规工具而言，法规检索的准确性、完整性与规则逻辑整合判断是产品生命线。完成 `T01d`（法规总汇编）与 `T02`（规则逻辑真值表）后、进入代码开发前，**必须启动独立子代理（指定 `GPT 6.3 astra` · `high` 推理模式）执行单轮深度跨模型复核与完善**，核查结果回写基线文档后再呈交律师确认。
-- **严禁工程代码主观挑刺拉锯**：与上述实质法规复核严格区分——在 Stage 2～Stage 4 编码阶段，严禁派生“挑刺型审查 Agent”对已通过客观门禁的代码做主观风格拉锯。
-- 每个工程任务以 [DEVELOPMENT.md](./DEVELOPMENT.md) 中声明的**确定性客观验收命令（`npm run verify` / `node --test`）退出码 `0`** 为合格准绳。
-- 仅在 **`T02r`（跨模型复核完善定稿后）** 设立唯一 1 处人工口径确认门禁（Human Gate）；法规口径经用户确认后，Stage 2～Stage 4 应按任务卡连续自主推进。
+### 6. 客观门禁放行、反对抗审查铁律与唯一法规跨模型复核
+- **客观机器核验为唯一合并准绳（Objective Gates Only）**：
+  - 除下述 Stage 1 法规基线复核外，所有任务是否合格 **100% 以确定性客观门禁为准**（本地 `npm run verify` 退出码 `0` + 远端 GitHub Actions CI `verify` Job 绿灯）。
+  - **达到客观标准立即自动推进下一步（Commit → Push → PR → Auto-Merge），严禁反复重复验证**；在未产生新修改的情况下，严禁重复跑已通过的测试或校验命令。
+- **严禁多 Agent 之间对抗式审查（No Adversarial AI Review）**：
+  - 严禁派生“Code Reviewer / 审查 Agent / 挑刺子 Agent”对已通过客观门禁的代码或文档进行主观风格挑剔、吹毛求疵的审美争论或打回重写；
+  - 严禁主 Agent 与子 Agent 之间陷入“提主观意见 → 返工辩解 → 再审查”的多轮拉锯（Ping-Pong Loops）；
+  - 任何需要防范的真实工程缺陷（如体积超标、断链、外链 CDN、悬空 `statuteId`、误用 `fetch`/`type="module"`），一律沉淀为 `scripts/verify-odi.mjs` 中的确定性机器断言。
+- **唯一法定实质复核例外（`T02r`）**：对法律合规工具而言，法规检索的准确性、完整性与规则逻辑整合判断是产品生命线。完成 `T01d`（法规总汇编）与 `T02`（规则逻辑真值表）后、进入编码阶段前，**启动单轮独立子代理（指定 `GPT 6.3 astra` · `high` 推理模式）执行一次深度法规与逻辑复核完善**，核查结果一次性回写基线文档，绝不拉锯；随后在 **`T02r` 后设立唯一 1 处律师口径确认门禁（Human Gate）**，确认后 Stage 2～Stage 4 全自动连续推进至上架。
 
 ---
 
@@ -73,10 +77,39 @@
 
 ---
 
-## 四、标准 Agent 执行协议（Claim → Build → Verify → Check）
+## 四、全自动 GitOps 持续交付闭环（End-to-End Automated Pipeline）
 
-1. **确认前置依赖**：打开 [DEVELOPMENT.md](./DEVELOPMENT.md) 的任务进度总表，仅认领所有前置依赖均已标为 `[x]` 的任务。
-2. **严守文件边界**：仅创建或修改该任务卡 `Owned Files` 列出的文件（以及勾选 `DEVELOPMENT.md` 对应任务状态），禁止越界改动其他并行任务的归属文件。
-3. **遵守冻结契约**：严格按 `DEVELOPMENT.md` 第一章定义的 `OdiInput`、`OdiResult`、`StatuteEntry`、`PresetEntry` 接口名称与枚举值编码，如需变更字段必须先更新 `DEVELOPMENT.md` 契约章节并通知下游任务。
-4. **运行客观验收**：完成编码后，必须运行该任务卡指定的验收命令（如 `npm run verify` 或 `node --test tests/rules-engine.test.mjs`），直至全部退出码 `0`。
-5. **更新进度状态**：验收通过后，将 [DEVELOPMENT.md](./DEVELOPMENT.md) 进度总表中对应任务的 `[ ]` 更新为 `[x]`，并简明回报交付产物路径与验收命令输出。
+远端 GitHub 公开仓库 `haroldfan7/odi-compliance-tool` 已完成自动化基线配置：**`allow_auto_merge = true`**、**`delete_branch_on_merge = true`**、**`allow_squash_merge = true`**，且 `main` 分支保护仅要求 GitHub Actions 必检项 **`verify`** 绿灯、**零人工审批**。
+
+每个任务严格按以下 6 步全自动执行（已获用户常驻授权，客观门禁一绿即推进，不反复验证）：
+
+```mermaid
+flowchart LR
+    Branch["1. 切出任务分支<br/>feat/T0x-..."] --> Build["2. 在 Owned Files 内实现<br/>并勾选 DEVELOPMENT.md"]
+    Build --> Verify["3. 单次本地客观门禁<br/>npm run verify (Exit 0)"]
+    Verify --> PushPR["4. 自动 Commit & Push<br/>gh pr create + auto-merge"]
+    PushPR --> CI["5. GitHub Actions CI<br/>verify 门禁绿灯"]
+    CI --> Merge["6. 服务端自动 Squash Merge<br/>并自动删除临时分支"]
+```
+
+### 标准自动化执行协议
+
+1. **确认前置依赖并切出隔离分支**：
+   - 保持本地 `main` 最新：`git checkout main && git pull --ff-only`。
+   - 打开 [DEVELOPMENT.md](./DEVELOPMENT.md) 进度总表，仅认领所有前置依赖均为 `[x]` 的任务，从 `main` 切出分支（命名规范：`feat/T0x-<slug>`、`docs/T0x-<slug>`、`fix/<slug>`）。
+2. **严守文件边界与冻结契约**：
+   - 仅创建或修改该任务卡 `Owned Files` 列出的文件，并**在同一分支内**将 [DEVELOPMENT.md](./DEVELOPMENT.md) 对应任务状态从 `[ ]` 勾选为 `[x]`（避免合并后再产生多余文档提交）。
+   - 严格遵守 `DEVELOPMENT.md` 第一章冻结的 `OdiInput`、`OdiResult`、`StatuteEntry`、`PresetEntry` 接口名称与枚举值。
+3. **单次本地客观门禁（Verify Once）**：
+   - 运行任务卡指定的客观验收命令（默认 `npm run verify`；如属单测任务可先 `npm test` 再 `npm run verify`）。
+   - 若失败则直接定位修复直至退出码 `0`；**一旦退出码 `0`，立即进入提交与开 PR 流程，严禁再做主观审查或无意义重跑**。
+4. **自动 Commit、Push 与创建 PR**：
+   - `git add -A && git commit -m "feat(T0x): <concise summary>"`
+   - `git push -u origin HEAD`
+   - `gh pr create --base main --fill`（在 T3 Code 环境中同步调用 `link_pull_request` 关联 PR）。
+5. **开启服务端自动 Squash Merge 并清理分支**：
+   - 创建 PR 后立即执行：`gh pr merge --auto --squash --delete-branch`。
+   - GitHub Actions 自动运行 `verify` 客观门禁，变绿瞬间由 GitHub 服务端自动 Squash Merge 合入 `main` 并删除远端临时分支（如需等待合并完成再推进下一依赖任务，使用环境原生 `watch_pull_request`，**严禁使用 `sleep` 循环或 `gh pr checks --watch` 阻塞轮询**）。
+6. **切回最新 `main` 推进下一任务**：
+   - 合并完成后执行 `git checkout main && git pull --ff-only`，无缝认领下一可执行任务。
+   - **安全底线**：严禁向 `main` 直接 `git push` 或 `--force` 强推；严禁跳过本地 `npm run verify` 或 CI 门禁。
