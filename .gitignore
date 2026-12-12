@@ -1,0 +1,37 @@
+# macOS 系统文件
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Windows 系统文件
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Office / PDF 临时文件
+~$*.doc
+~$*.docx
+~$*.xls
+~$*.xlsx
+~$*.ppt
+~$*.pptx
+*.tmp
+*.bak
+
+# 编辑器与 IDE 本地配置
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Node / 构建与临时导出（本项目保持零运行时依赖）
+node_modules/
+*.log
+scratch/
+temp/
+tmp/
+dist/
