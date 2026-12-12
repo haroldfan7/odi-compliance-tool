@@ -243,7 +243,7 @@ flowchart TD
 | **T01a** | Stage 1 | 法研专线 A：国务院 837 号令 × 发改委 49 号令 | `T00` | `T01b, T01c` | 联网法研子 Agent 1 | `node scripts/verify-odi.mjs --stage s1` | `[x]` |
 | **T01b** | Stage 1 | 法研专线 B：商务部 3 号令 / 2018 办法 / 2026 衔接 | `T00` | `T01a, T01c` | 联网法研子 Agent 2 | `node scripts/verify-odi.mjs --stage s1` | `[x]` |
 | **T01c** | Stage 1 | 法研专线 C：外汇局 2024 指引/37/13 + 国资/金融/安审 | `T00` | `T01a, T01b` | 联网法研子 Agent 3 | `node scripts/verify-odi.mjs --stage s1` | `[x]` |
-| **T01d** | Stage 1 | 法规总汇编归拢、衔接消解与 `statuteId` 编码表 | `T01a, T01b, T01c` | — | 主 Agent 汇总校验 | `node scripts/verify-odi.mjs --stage s1d` | `[ ]` |
+| **T01d** | Stage 1 | 法规总汇编归拢、衔接消解与 `statuteId` 编码表 | `T01a, T01b, T01c` | — | 主 Agent 汇总校验 | `node scripts/verify-odi.mjs --stage s1d` | `[x]` |
 | **T02** | Stage 1 | 7 维规则逻辑真值表、优先级与 6 预设金标准 | `T01d` | — | 主 Agent 整合建模 | `node scripts/verify-odi.mjs --stage s2doc` | `[ ]` |
 | **T02r** | Stage 1 | 法规检索与逻辑判断跨模型复核完善（+ ⏸️律师口径确认） | `T01d, T02` | — | **子代理：`GPT 6.3 astra` (`high` 模式)** | `node scripts/verify-odi.mjs --stage s2doc` | `[ ]` |
 | **T03a** | Stage 2 | 编写法条原文库 `statutes-data.js` 与 `presets-data.js` | `T02r` (已确认) | `T03b` | 编码子 Agent A | `node scripts/verify-odi.mjs --stage engine` | `[ ]` |
