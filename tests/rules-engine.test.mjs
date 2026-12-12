@@ -1036,3 +1036,101 @@ test('组6-07 全量引证完整性：全部测试结果、预设与交叉矩阵
   }
   assert.equal(sweepCount, 144);
 });
+
+// ============================================================================
+// 组 7：T08 后代码审计（Codex 6.3 astra high）最小化修复回归断言
+// ============================================================================
+
+test('组7-01 P0-02回归：纯境外再投资（及零对价再投资）勾选第一层变化时，总评与外汇路线图一致提示变更登记', () => {
+  const res = evalCase({
+    investorType: 'private_or_fdi',
+    transactionType: 'offshore_reinvestment',
+    amountTier: 'under_300m',
+    amountUsdWan: 1500,
+    fundingMode: 'offshore_funds',
+    details: { firstTierChanged: true },
+  });
+  assert.doesNotMatch(res.overallVerdict.headline, /外汇免单次备案/);
+  assert.match(res.overallVerdict.headline, /外汇变更登记/);
+  assert.equal(getStep(res, 'fx_funding').status, 'required');
+  assert.ok(findItem(getRow(res, 'safe'), 'safe-change-or-cancel'));
+  assert.equal(findItem(getRow(res, 'safe'), 'safe-reinvest-exempt'), undefined);
+
+  const zeroFirstTier = evalCase({
+    investorType: 'private_or_fdi',
+    transactionType: 'offshore_reinvestment',
+    amountTier: 'zero',
+    amountUsdWan: 0,
+    fundingMode: 'zero_consideration',
+    details: { firstTierChanged: true },
+  });
+  assert.ok(findItem(getRow(zeroFirstTier, 'safe'), 'safe-change-or-cancel'));
+  assert.equal(getStep(zeroFirstTier, 'fx_funding').status, 'required');
+});
+
+test('组7-02 P0-03回归：地方企业≥3亿美元时，总评准确区分国家发改委+省级商务（不误升商务部）', () => {
+  const res = evalCase({
+    investorType: 'private_or_fdi',
+    transactionType: 'direct_new_or_ma',
+    amountTier: 'gte_300m',
+    amountUsdWan: 30000,
+    fundingMode: 'domestic_fx_or_rmb',
+  });
+  assert.match(res.overallVerdict.headline, /国家发改委 \+ 省级商务/);
+  assert.doesNotMatch(res.overallVerdict.headline, /商务部/);
+  assert.match(getRow(res, 'ndrc').authority.name, /国家发展改革委/);
+  assert.match(getRow(res, 'mofcom').authority.name, /省级商务/);
+});
+
+test('组7-03 P1-02回归：内部重组非零对价/非零金额不得误判为routine_only', () => {
+  const res = evalCase({
+    investorType: 'private_or_fdi',
+    transactionType: 'internal_restructure',
+    amountTier: 'under_300m',
+    amountUsdWan: 2000,
+    fundingMode: 'offshore_funds',
+    details: { firstTierChanged: false },
+  });
+  assert.equal(res.overallVerdict.level, 'review_needed');
+  assert.equal(getStep(res, 'qualify').status, 'verify');
+  assert.ok(findItem(getRow(res, 'ndrc'), 'ndrc-restructure-verify'));
+});
+
+test('组7-04 P1-03回归：存量终止外汇路线图一致必办、延期叠加变更不覆盖、个人终止不误弹购汇瓶颈', () => {
+  const termRes = evalCase({
+    investorType: 'resident_individual',
+    transactionType: 'change_or_termination',
+    amountTier: 'zero',
+    fundingMode: 'zero_consideration',
+    details: { firstTierChanged: false, changeSubType: 'terminate' },
+  });
+  assert.equal(getStep(termRes, 'fx_funding').status, 'required');
+  assert.equal(findWarning(termRes, 'warn-individual-fx-gap'), undefined);
+
+  const extChgRes = evalCase({
+    investorType: 'private_or_fdi',
+    transactionType: 'change_or_termination',
+    amountTier: 'under_300m',
+    fundingMode: 'zero_consideration',
+    details: { changeSubType: 'extend', ndrcMajorChanged: true, mofcomCertChanged: true },
+  });
+  assert.ok(findItem(getRow(extChgRes, 'ndrc'), 'ndrc-extend-application'));
+  assert.ok(findItem(getRow(extChgRes, 'ndrc'), 'ndrc-change-application'));
+  assert.ok(findItem(getRow(extChgRes, 'mofcom'), 'mofcom-cert-no-extend'));
+  assert.ok(findItem(getRow(extChgRes, 'mofcom'), 'mofcom-cert-change'));
+});
+
+test('组7-05 P1-05回归：单勾重要数据出境时，延伸行时限仅提示数据安全评估（不误套技术许可30/15工作日）', () => {
+  const res = evalCase({
+    investorType: 'private_or_fdi',
+    transactionType: 'direct_new_or_ma',
+    amountTier: 'under_300m',
+    amountUsdWan: 2000,
+    securityFlags: { nationalSecurity: false, techExportControl: false, importantData: true },
+    fundingMode: 'domestic_fx_or_rmb',
+  });
+  const ext = getRow(res, 'extended');
+  assert.equal(ext.visible, true);
+  assert.match(ext.authority.timeline, /数据出境前安全评估/);
+  assert.doesNotMatch(ext.authority.timeline, /限制技术初审 30 工作日/);
+});

@@ -146,6 +146,9 @@
     var isMofcomDirectSensitive = input.sensitiveDestReason === 'no_diplomatic_ties';
     var isLarge300m = input.amountTier === 'gte_300m' || input.amountTier === 'mega';
     var hasDomesticFunding = input.fundingMode === 'domestic_fx_or_rmb' || input.fundingMode === 'domestic_non_cash' || input.fundingMode === 'neibaowaidai';
+    var isNoFundingBypassFx = input.transactionType === 'internal_restructure' && !input.details.firstTierChanged && !hasDomesticFunding && !input.details.alreadyInvestedWithoutReg;
+    var isConfirmedRoutine = isNoFundingBypassFx && input.fundingMode === 'zero_consideration' && input.amountTier === 'zero' &&
+      !input.details.mofcomCertChanged && !input.details.ndrcMajorChanged && !input.details.deFactoControl;
     return {
       isEmptyInput: !isPlainObject(rawInput) || Object.keys(rawInput).length === 0,
       isSensitiveDest: isSensitiveDest,
@@ -163,7 +166,8 @@
       hasDomesticFunding: hasDomesticFunding,
       isMixedReinvest: input.transactionType === 'offshore_reinvestment' && hasDomesticFunding,
       isPureOffshoreReinvest: input.transactionType === 'offshore_reinvestment' && input.fundingMode === 'offshore_funds',
-      isNoFundingBypassFx: input.transactionType === 'internal_restructure' && !input.details.firstTierChanged && !hasDomesticFunding && !input.details.alreadyInvestedWithoutReg
+      isNoFundingBypassFx: isNoFundingBypassFx,
+      isConfirmedRoutine: isConfirmedRoutine
     };
   }
 
@@ -280,12 +284,11 @@
     }
 
     if (input.transactionType === 'internal_restructure' && !flags.isNdrcSensitive) {
-      var confirmedRoutine = flags.isNoFundingBypassFx && !input.details.mofcomCertChanged && !input.details.ndrcMajorChanged && !input.details.deFactoControl;
       if (input.details.ndrcMajorChanged) {
         c.preFilingOrReport.push(ob('ndrc-restructure-major-change', '内部重组触发发改重大变更（§36）',
           '涉原批文主体、地点、规模或投资额变动 ≥20% 或 ≥1 亿美元等重大变更，须发生前向原机关办理（仅 §14 报告项目依实情核实）。',
           'required', '重大调整发生前办妥', ['NDRC49-36', 'NDRC49-14', 'NDRC49-02'], ['R-NDRC-RESTRUCTURE-CHECK']));
-      } else if (confirmedRoutine) {
+      } else if (flags.isConfirmedRoutine) {
         c.preFilingOrReport.push(ob('ndrc-restructure-bypass', '下层无偿划转旁路发改单次申报（确认无新权益）',
           '确认未新取得境外权益、无控制穿透增持且无 §36 重大变更，旁路本次发改单次申报；如实质新增控制或权益仍按 §14/§36 办理。',
           'bypass', '确认无新权益即可旁路', ['NDRC49-36', 'NDRC49-14', 'NDRC49-02'], ['R-NDRC-RESTRUCTURE-CHECK']));
@@ -298,11 +301,12 @@
 
     if (input.transactionType === 'change_or_termination' || input.details.ndrcMajorChanged) {
       var subType = input.transactionType === 'change_or_termination' ? input.details.changeSubType : 'change';
-      if (subType === 'change') {
+      if (subType === 'change' || (subType === 'extend' && input.details.ndrcMajorChanged)) {
         (flags.isNdrcSensitive ? c.preApproval : c.preFilingOrReport).push(ob('ndrc-change-application', '已核准/备案项目重大变更申请（§36）',
           '投资者增减、地点/内容变化或投资额变动 ≥20% 或 ≥1 亿美元的，发生前向原机关办理变更（仅 §14 报告项目核实实情）。',
           flags.isNdrcSensitive ? 'approval' : 'required', '重大情形发生前办妥', ['NDRC49-36', 'NDRC49-37', 'NDRC49-42'], ['R-NDRC-CHANGE-EXTEND-TERM']));
-      } else if (subType === 'extend') {
+      }
+      if (subType === 'extend') {
         c.preFilingOrReport.push(ob('ndrc-extend-application', '核准文件/备案通知书延期申请（§37）',
           '有效期 2 年，届满 30 个工作日前向原机关申请延期（核准 20/备案 7 工作日决定），无“一次”限制，纯延期不新办设立核准。',
           'required', '有效期届满 30 个工作日前', ['NDRC49-37', 'NDRC49-36', 'NDRC49-42'], ['R-NDRC-CHANGE-EXTEND-TERM']));
@@ -310,7 +314,7 @@
         c.postEvent.push(ob('ndrc-terminate-report', '项目终止情况报告（§42）',
           '不再实施（未成放弃）或全部退出境外权益后 10 个工作日内依 §44 按 §13(2) 分级提交终止报告（部分转让稀释不当然触发）。',
           'required', '终止之日起 10 个工作日内', ['NDRC49-42', 'NDRC49-37', 'NDRC49-36'], ['R-NDRC-CHANGE-EXTEND-TERM']));
-      } else {
+      } else if (subType !== 'change') {
         c.preFilingOrReport.push(ob('ndrc-change-subtype-verify', '确认存量变更、延期或终止具体情形',
           '未指定具体变更子类（不可默认注销）；请明确属 §36 重大变更、§37 届满 30 工作日前延期或 §42 10 工作日终止报告。',
           'verify', '待确认具体变更类型', ['NDRC49-36', 'NDRC49-37', 'NDRC49-42'], ['R-NDRC-CHANGE-EXTEND-TERM']));
@@ -391,16 +395,17 @@
       }
       if (input.details.mofcomCertChanged || input.transactionType === 'change_or_termination') {
         var mSub = input.transactionType === 'change_or_termination' ? input.details.changeSubType : 'change';
-        if (mSub === 'change') {
+        if (mSub === 'change' || (mSub === 'extend' && input.details.mofcomCertChanged)) {
           c.preFilingOrReport.push(ob('mofcom-cert-change', '《企业境外投资证书》变更换证（§15、§18）',
             '原《证书》载明事项变更按原程序换发新证，并将原《证书》交回原机关。', 'required', '证面事项变动时按原程序办理', ['MOFCOM3-15', 'MOFCOM3-16', 'MOFCOM3-17'], ['R-MOFCOM-CHANGE-OR-TERM']));
-        } else if (mSub === 'extend') {
+        }
+        if (mSub === 'extend') {
           c.preFilingOrReport.push(ob('mofcom-cert-no-extend', '商务《证书》2 年失效提示（无延期程序，§16）',
             '3 号令 §16 无延期程序：领证起 2 年内未在境外开展投资的，《证书》自动失效，须交回原证重办。', 'verify', '领证满 2 年未投自动失效', ['MOFCOM3-15', 'MOFCOM3-16', 'MOFCOM3-17'], ['R-MOFCOM-CHANGE-OR-TERM']));
         } else if (mSub === 'terminate') {
           c.postEvent.push(ob('mofcom-cert-terminate', '终止注销报告与交回《证书》（§17–18）',
             '依当地法律注销后向原机关报告、交回《证书》并取《注销确认函》（无统一天数）；自注销起停报后续 176 号文报告（不抹去历史漏报）。', 'required', '境外注销完成后报告交证', ['MOFCOM3-15', 'MOFCOM3-16', 'MOFCOM3-17'], ['R-MOFCOM-CHANGE-OR-TERM']));
-        } else {
+        } else if (mSub !== 'change') {
           c.preFilingOrReport.push(ob('mofcom-change-verify', '核实商务变更、失效重办或注销类型',
             '请明确属 §15 换证、§16 满 2 年失效重办（无延期程序）或 §17 注销交证取确认函（不可默认注销）。', 'verify', '待确认商务存量情形', ['MOFCOM3-15', 'MOFCOM3-16', 'MOFCOM3-17'], ['R-MOFCOM-CHANGE-OR-TERM']));
         }
@@ -523,7 +528,7 @@
 
     var needsSafeChange = !input.details.alreadyInvestedWithoutReg &&
       ((input.details.firstTierChanged && (input.transactionType === 'internal_restructure' || input.transactionType === 'capital_increase' ||
-        input.transactionType === 'change_or_termination' || flags.isPureOffshoreReinvest)) ||
+        input.transactionType === 'change_or_termination' || input.transactionType === 'offshore_reinvestment')) ||
         (input.transactionType === 'change_or_termination' && input.details.changeSubType !== 'extend'));
 
     if (needsSafeChange) {
@@ -559,9 +564,14 @@
     if (hasFin) { authParts.push('金融监管总局 / 证监会'); timeParts.push('银行前置审批；证券决议后 5 工作日内证监会备案'); }
     if (hasSecReview) { authParts.push('国家境外投资安全审查部门'); timeParts.push('配合安审并遵守决定'); }
     if (hasTechData) {
-      if (input.securityFlags.techExportControl) authParts.push('省级商务(技术许可)');
-      if (input.securityFlags.importantData) authParts.push('网信部门(重要数据)');
-      timeParts.push('限制技术初审 30 工作日 + 签约 15 工作日；2026-10-16 临时登记');
+      if (input.securityFlags.techExportControl) {
+        authParts.push('省级商务(技术许可)');
+        timeParts.push('限制技术初审 30 工作日 + 签约 15 工作日；2026-10-16 临时登记');
+      }
+      if (input.securityFlags.importantData) {
+        authParts.push('网信部门(重要数据)');
+        timeParts.push('数据出境前安全评估');
+      }
     }
 
     var row = makeRow('extended', '延伸监管边界', '国资 / 金融 / 安审 / 技术数据', visible,
@@ -620,7 +630,7 @@
         ruleIds: ['R-WARN-RETRO-REDLINE']
       });
     }
-    if (flags.isIndividual && !flags.isRoundTripSpv) {
+    if (flags.isIndividual && !flags.isRoundTripSpv && !(input.transactionType === 'change_or_termination' && input.details.changeSubType === 'terminate')) {
       list.push({
         id: 'warn-individual-fx-gap', severity: 'critical', tag: '自然人通道',
         title: '自然人发改备案 × 商务/外汇通道错位预警 [待实务衔接]',
@@ -651,7 +661,7 @@
       list.push({
         id: 'warn-49-reinvest', severity: 'warning', tag: '49号令新规',
         title: '49 号令重大新规：纯境外再投资取消 3 亿美元门槛，实施前 ≥10 工作日必报',
-        message: '原 11 号令（已废止）“3 亿美元以下免报告”旧规已彻底清零！纯受控境外主体（含半数以上及不足半数实质控制）非敏感再投资无论金额大小须提前 ≥10 工作日向发改报告（1670 号附件 16 避免逐层重复），并与商务 §25 事后报告、外汇 13 号文免备案形成时间差。',
+        message: '原 11 号令（已废止）“3 亿美元以下免报告”旧规已彻底清零！纯受控境外主体（含半数以上及不足半数实质控制）非敏感再投资无论金额大小须提前 ≥10 工作日向发改报告（1670 号附件 16 避免逐层重复），并与商务 §25 事后报告、外汇第一层不变时免备案形成时间差。',
         statuteIds: ['NDRC49-14', 'NDRC49-02', 'NDRC49-F16', 'MOFCOM3-25', 'SAFE13-02'],
         ruleIds: ['R-WARN-49-REINVEST']
       });
@@ -692,7 +702,7 @@
     var ndrc = matrixRows[0], mofcom = matrixRows[1], safe = matrixRows[2], ext = matrixRows[3];
 
     var qualifyIsVerify = ext.visible || flags.isIndividual || flags.isEmptyInput || flags.isMixedReinvest ||
-      (input.transactionType === 'internal_restructure' && input.details.deFactoControl) ||
+      (input.transactionType === 'internal_restructure' && !flags.isConfirmedRoutine) ||
       (input.transactionType === 'offshore_reinvestment' && input.fundingMode === 'zero_consideration') ||
       (input.transactionType === 'change_or_termination' && input.details.changeSubType === 'none') || flags.isMegaConsult;
 
@@ -703,7 +713,7 @@
       : flags.isIndividual ? '个人返程SPV，商务发证边界待衔接'
       : flags.isEmptyInput ? '当前为默认示范输入，请补全项目要素'
       : flags.isMixedReinvest ? '混合出资须按境内直接投入定性备案'
-      : (input.transactionType === 'internal_restructure' && !flags.isNoFundingBypassFx) ? '存量架构调整，须核实权益与控制变化'
+      : (input.transactionType === 'internal_restructure' && !flags.isConfirmedRoutine) ? '存量架构调整，须核实权益与控制变化'
       : input.transactionType === 'internal_restructure' ? '确认下层无偿划转，不涉及新增权益'
       : flags.isPureOffshoreReinvest ? '受控境外再投资，纳入49号令监管'
       : '境内主体ODI定性明确，适用三线监管';
@@ -722,37 +732,44 @@
       : preStatus === 'required'
         ? (flags.isPureOffshoreReinvest ? '实施前≥10工作日发改境外再投资报告'
           : flags.isMixedReinvest ? '混合出资须走发改§13备案及商务备案'
-          : flags.isIndividual ? '户籍/常住省级发改备案+后续返程报告'
+          : (flags.isIndividual && flags.isRoundTripSpv) ? '户籍/常住省级发改备案+后续返程报告'
+          : flags.isIndividual ? '户籍/常住省级发改备案（商务外汇待核）'
+          : flags.isOffshoreFinanceTarget ? '发改事前备案+金融监管前置核实'
+          : input.transactionType === 'internal_restructure' ? '办理发改重大变更或商务换证'
           : input.transactionType === 'change_or_termination'
             ? (input.details.changeSubType === 'extend' ? '发改届满30工作日前延期；商务无延期' : '办理发改事前重大变更及商务换证')
-            : ((input.investorType === 'central_soe' || flags.isLarge300m) ? '国家发改委与商务部门事前备案取证' : '省级发改备案与省级商务备案领证'))
+            : (input.investorType === 'central_soe' ? '国家发改委与商务部事前备案取证'
+              : flags.isLarge300m ? '国家发改委与省级商务事前备案取证' : '省级发改备案与省级商务备案领证'))
         : preStatus === 'verify' ? '事前审批/衔接边界待确认核实' : '无新权益且无重大变更，旁路单次申报';
 
-    var fxItems = [].concat(safe.columns.preApproval, safe.columns.preFilingOrReport);
-    if (input.details.firstTierChanged) fxItems = fxItems.concat(safe.columns.postEvent);
+    var safeChangeItems = safe.columns.postEvent.filter(function (x) { return x.id === 'safe-change-or-cancel'; });
+    var fxItems = [].concat(safe.columns.preApproval, safe.columns.preFilingOrReport, safeChangeItems);
+    var hasSafeChange = safeChangeItems.length > 0;
+    var hasSafeInit = safe.columns.preFilingOrReport.some(function (x) { return x.id === 'safe-bank-odi-init'; });
     var fxStatus = input.details.alreadyInvestedWithoutReg ? 'verify' : highestStatus(fxItems);
     var fxBadge = input.details.alreadyInvestedWithoutReg ? '先暂停补救' : ({ approval: '必办核准', required: '必办登记', verify: '需核实', bypass: '本次旁路' }[fxStatus]);
     var fxText = input.details.alreadyInvestedWithoutReg
       ? (flags.isIndividual && flags.isRoundTripSpv ? '已出资未登记，转外汇局集体审议补登' : '已出资未登记，先暂停转外汇局补救')
       : fxStatus === 'required'
         ? (flags.isIndividual && flags.isRoundTripSpv ? '37号文第一层SPV登记前禁实质出资'
-          : (input.details.firstTierChanged && input.transactionType === 'internal_restructure') ? '第一层变更即便零汇款仍办外汇变更'
-          : input.transactionType === 'change_or_termination' ? '办理第一层级外汇变更或注销登记'
+          : (hasSafeChange && !hasSafeInit) ? '办理第一层级外汇变更或注销登记'
           : '银行第一层级外汇登记（前期费≤15%）')
         : fxStatus === 'verify'
-          ? (flags.isIndividual ? '缺个人非返程常规购汇通道，待核实' : '资金用途及第一层变更需先向银行核实')
+          ? (flags.isIndividual ? '缺个人非返程常规购汇通道，待核实'
+            : input.fundingMode === 'neibaowaidai' ? '核实内保外贷资格批文并办15日登记' : '资金用途及第一层变更需先向银行核实')
           : (flags.isPureOffshoreReinvest ? '纯境外再投资且第一层不变免外汇备案' : '第一层与资金不变，旁路单次变更登记');
 
     var postItems = [].concat(ndrc.columns.postEvent, mofcom.columns.postEvent, safe.columns.postEvent);
     if (ext.visible) postItems = postItems.concat(ext.columns.postEvent);
     var postStatus = highestStatus(postItems);
+    var hasConsularReq = mofcom.columns.postEvent.some(function (x) { return x.id === 'mofcom-post-consular'; });
     var postBadge = { approval: '红线补办', required: '节点必办', verify: '备查触发', bypass: '本次旁路' }[postStatus];
     var postText = postStatus === 'approval' ? '转外汇局个案集体审议补登记处置'
       : postStatus === 'required'
         ? (flags.isPureOffshoreReinvest ? '发改完成10工作日报+商务事后再投资表'
           : input.fundingMode === 'neibaowaidai' ? '内保外贷15工作日登记+完成10日报告'
           : (input.transactionType === 'change_or_termination' && input.details.changeSubType === 'terminate') ? '发改10工作日终止报+商务交证+外汇注销'
-          : '完成10工作日报告+使领馆报到回执')
+          : hasConsularReq ? '完成10工作日报告+使领馆报到回执' : '按实际触发节点履行完成/注销报告')
         : postStatus === 'verify' ? '触发重大不利或事件时即时/24h报告' : '暂无事后偶发申报事项';
 
     var annualItems = [].concat(ndrc.columns.annualRoutine, mofcom.columns.annualRoutine, safe.columns.annualRoutine);
@@ -760,7 +777,8 @@
     var annualStatus = highestStatus(annualItems);
     var annualBadge = { approval: '必办核准', required: '定期必报', verify: '核实报送', bypass: '本次旁路' }[annualStatus];
     var annualText = annualStatus === 'required'
-      ? ((flags.isIndividual && !flags.isRoundTripSpv) ? '发改6.30年报+核实679号文个人统计' : '发改6.30年报、商务月/半年、外汇1-6月')
+      ? ((flags.isIndividual && !flags.isRoundTripSpv) ? '发改6.30年报+核实679号文个人统计'
+        : flags.isIndividual ? '发改6.30年报、外汇1-6月及商务统计核实' : '发改6.30年报、商务月/半年、外汇1-6月')
       : annualStatus === 'verify' ? '依实际持有权益核实年度统计报送' : '暂无需报送年度例行报告';
 
     var fullTarget = ext.visible ? ['ndrc', 'mofcom', 'safe', 'extended'] : ['ndrc', 'mofcom', 'safe'];
@@ -806,7 +824,7 @@
       (input.transactionType === 'offshore_reinvestment' && input.fundingMode === 'zero_consideration') ||
       flags.isMegaConsult || input.securityFlags.nationalSecurity || input.securityFlags.techExportControl ||
       input.securityFlags.importantData || flags.isOffshoreFinanceTarget ||
-      (input.transactionType === 'internal_restructure' && (input.details.deFactoControl || !flags.isNoFundingBypassFx || input.details.mofcomCertChanged || input.details.ndrcMajorChanged))
+      (input.transactionType === 'internal_restructure' && !flags.isConfirmedRoutine)
     ) {
       level = 'review_needed';
       headline = flags.isEmptyInput ? '当前为默认示范输入，请补全 7 维项目要素以生成正式初筛路径'
@@ -818,15 +836,15 @@
         : flags.isMegaConsult ? '特大额项目非敏感备案，须依 §11 向国家发改委咨询专项会商边界'
         : '内部股权划转存在待核实事项，须确认权益/控制变动及批文变更边界';
       summary = '本项目存在主体通道瓶颈、专项管制（国资/金融/安审/技术数据）或关键事实待明确边界，请结合矩阵“需核实”事项先行确认后再行实施。';
-    } else if (input.transactionType === 'internal_restructure' && flags.isNoFundingBypassFx && !input.details.mofcomCertChanged && !input.details.ndrcMajorChanged && !input.details.deFactoControl) {
+    } else if (flags.isConfirmedRoutine) {
       level = 'routine_only';
       headline = '确认无新取得权益且第一层级不变，本次旁路单次登记，仅履行存量定期义务';
       summary = '在确认下层无偿划转未新取得境外权益、无控制穿透增持且无发改/商务证照重大变更前提下，发改与外汇单次申报旁路；1.1–6.30 外汇存量权益登记、6.30 发改年报及商务定期义务仍须履行。';
     } else {
       level = 'filing_or_report';
       if (flags.isPureOffshoreReinvest) {
-        headline = '非敏感纯受控境外再投资：发改事前 ≥10 工作日报告，外汇免单次备案';
-        summary = '依 49 号令 §14（已废止原 11 号令 3 亿美元门槛），纯受控境外再投资须实施前 ≥10 工作日分级报告；商务事后报 §25 再投资表，外汇第一层不变免单次备案。';
+        headline = '非敏感纯受控境外再投资：发改事前 ≥10 工作日报告，' + (input.details.firstTierChanged ? '第一层变更须办外汇变更登记' : '外汇免单次备案');
+        summary = '依 49 号令 §14（已废止原 11 号令 3 亿美元门槛），纯受控境外再投资须实施前 ≥10 工作日分级报告；商务事后报 §25 再投资表，' + (input.details.firstTierChanged ? '因涉及境外第一层级变化须办外汇变更登记。' : '外汇第一层不变免单次备案。');
       } else if (flags.isMixedReinvest) {
         headline = '混合出资非敏感再投资：按 1670 号附件 16 走发改 §13 备案，不得仅报 §14';
         summary = '兼有受控境外投入与境内直接出资、融资或担保，发改走 §13 备案、商务走 §9 备案、外汇办第一层级登记或内保外贷登记。';
@@ -839,8 +857,9 @@
           : '存量重大变更：发改事前变更（§36）、商务换证交旧（§15）、外汇第一层变更登记';
         summary = '三部门存量变更、延期与注销独立运行：发改设延期与 10 工作日终止报告，商务无延期满 2 年失效，外汇第一层变动零汇款亦须变更登记。';
       } else {
-        var centralOr300m = input.investorType === 'central_soe' || flags.isLarge300m;
-        headline = (centralOr300m ? '国家发改委 + 商务部非敏感备案' : '省级发改 + 省级商务非敏感备案') + '，并办银行第一层级外汇登记';
+        var ndrcAuthLbl = (input.investorType === 'central_soe' || flags.isLarge300m) ? '国家发改委' : '省级发改';
+        var mofcomAuthLbl = input.investorType === 'central_soe' ? '商务部' : '省级商务';
+        headline = ndrcAuthLbl + ' + ' + mofcomAuthLbl + '非敏感备案，并办银行第一层级外汇登记';
         summary = '非敏感直接对外投资按权限办妥发改与商务事前备案取证（' + (flags.isLarge100m ? '≥1 亿美元重要前期工作前 ≥10 工作日须报 §41，' : '') +
           '）并办银行第一层级外汇登记，按期履行事后及年度报送义务。';
       }
