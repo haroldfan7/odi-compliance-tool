@@ -247,7 +247,7 @@ flowchart TD
 | **T02** | Stage 1 | 7 维规则逻辑真值表、优先级与 6 预设金标准 | `T01d` | — | 主 Agent 整合建模 | `node scripts/verify-odi.mjs --stage s2doc` | `[x]` |
 | **T02r** | Stage 1 | 法规检索与逻辑判断跨模型复核完善（+ ⏸️律师口径确认） | `T01d, T02` | — | **子代理：`GPT 6.3 astra` (`high` 模式)** | `node scripts/verify-odi.mjs --stage s2doc` | `[x]` |
 | **T03a** | Stage 2 | 编写法条原文库 `statutes-data.js` 与 `presets-data.js` | `T02r` (已确认) | `T03b` | 编码子 Agent A | `node scripts/verify-odi.mjs --stage engine` | `[x]` |
-| **T03b** | Stage 2 | 编写纯函数规则引擎 `rules-engine.js` | `T02r` (已确认) | `T03a` | 编码子 Agent B | `node scripts/verify-odi.mjs --stage engine` | `[ ]` |
+| **T03b** | Stage 2 | 编写纯函数规则引擎 `rules-engine.js` | `T02r` (已确认) | `T03a` | 编码子 Agent B | `node scripts/verify-odi.mjs --stage engine` | `[x]` |
 | **T04** | Stage 2 | Node 零依赖全场景单测（≥ 35 用例）与引证完整断言 | `T03a, T03b` | `T05a` | 编码子 Agent / 主 Agent | `npm test` | `[ ]` |
 | **T05a** | Stage 3 | HTML 骨架、极简「章法」CSS 与 7 维联动表单 `ui-form.js` | `T03a, T03b` | `T04` | 前端编码 Agent | `node scripts/verify-odi.mjs --stage ui` | `[ ]` |
 | **T05b** | Stage 3 | SVG 可视化路线图、三部门矩阵与新规预警 `ui-views.js` + `app.js` | `T05a` | — | 前端编码 Agent | `node scripts/verify-odi.mjs --stage ui` | `[ ]` |
