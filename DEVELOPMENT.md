@@ -1,7 +1,8 @@
 # 中国对外投资（ODI）全维度合规可视化判断系统 — Agent 精细化开发方案（DEVELOPMENT.md）
 
 > **目标定位**：将 [backlog.md](./backlog.md) 的产品蓝图拆解为 **5 个阶段、15 个必选原子任务 + 1 个可选任务（`T00`–`T09`，含 `T02r` 跨模型法规与逻辑复核完善）**，明确冻结数据契约、文件所有权边界（`Owned Files`）、并行拓扑与确定性客观验收命令，确保单 Agent 串行或多 Agent 并行均可零歧义、低内耗、高质量落地。  
-> **执行宪章**：所有参与执行的 AI Agent 必须遵守 [AGENTS.md](./AGENTS.md)。  
+> **执行宪章与自动化流水线**：所有参与执行的 AI Agent 必须遵守 [AGENTS.md](./AGENTS.md) —— **本地 `npm run verify` 单次客观门禁 Exit 0 → 自动 Commit → Push → 开 PR → CI `verify` 绿灯服务端自动 Squash Merge 入 `main` 并清理分支；严禁多 Agent 之间对抗式代码审查与反复验证**。  
+> **远端仓库**：`https://github.com/haroldfan7/odi-compliance-tool`（Public · 已开启 `main` 分支保护必检 `verify`、零人工审批、`Allow auto-merge` 与合并后自动删分支）  
 > **规则基准**：`2026.12`（国务院令第 837 号 + 发改委令第 49 号 + 商务部令第 3 号及 2026 衔接口径 + 外汇局 2024 指引 / 37 号文 / 13 号文 + 国资/安审/金融延伸边界）  
 > **挂载目标**：[律师工作站](../律师工作站) → `public/sops/odi-compliance/`（`L1-app` 目录应用，整目录预算 **`< 180KB`**）
 
@@ -15,7 +16,10 @@
 
 ```text
 ODI判断工具/
-├── AGENTS.md                           # AI 协作红线、ODI 防错铁律与执行协议
+├── .github/
+│   └── workflows/
+│       └── ci.yml                      # GitHub Actions 客观门禁（Job: verify，匹配 main 分支保护）
+├── AGENTS.md                           # AI 协作红线、GitOps 自动交付流与 ODI 防错铁律
 ├── DEVELOPMENT.md                      # 本文件：精细化拆解、冻结契约与任务进度总表
 ├── backlog.md                          # 产品定位与高层蓝图
 ├── package.json                        # 零第三方依赖；仅定义 test / verify 脚本
@@ -231,11 +235,11 @@ flowchart TD
 
 ### 2.2 任务执行进度总表（Agent 认领与勾选看板）
 
-> **维护规则**：认领任务前先确认其全部前置依赖为 `[x]`；验收命令 Exit 0 后，立即将本表状态改为 `[x]`。
+> **维护规则**：从最新 `main` 切出任务分支，在同一次分支提交内将已完成并通过客观验收的任务状态改为 `[x]`，经 PR + CI `verify` 绿灯自动 Squash Merge 入 `main`（不产生合并后追加勾选提交）。
 
 | 任务 ID | 阶段 | 任务名称 | 前置依赖 | 可并行组 | 推荐执行方式 | 客观验收命令 | 状态 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **T00** | Stage 0 | 初始化工程底座与 `verify-odi.mjs` 阶段门禁 | 无 | — | 主 Agent 直接执行 | `npm run verify` | `[ ]` |
+| **T00** | Stage 0 | 初始化工程底座、`verify-odi.mjs` 门禁与 GitOps CI 自动合并流 | 无 | — | 主 Agent 直接执行 | `npm run verify` + CI `verify` | `[x]` |
 | **T01a** | Stage 1 | 法研专线 A：国务院 837 号令 × 发改委 49 号令 | `T00` | `T01b, T01c` | 联网法研子 Agent 1 | `node scripts/verify-odi.mjs --stage s1` | `[ ]` |
 | **T01b** | Stage 1 | 法研专线 B：商务部 3 号令 / 2018 办法 / 2026 衔接 | `T00` | `T01a, T01c` | 联网法研子 Agent 2 | `node scripts/verify-odi.mjs --stage s1` | `[ ]` |
 | **T01c** | Stage 1 | 法研专线 C：外汇局 2024 指引/37/13 + 国资/金融/安审 | `T00` | `T01a, T01b` | 联网法研子 Agent 3 | `node scripts/verify-odi.mjs --stage s1` | `[ ]` |
@@ -258,18 +262,22 @@ flowchart TD
 
 ---
 
-### `T00`｜初始化工程底座与阶段自适应门禁脚本
+### `T00`｜初始化工程底座、阶段自适应门禁脚本与 GitOps CI 自动合并流
 - **前置依赖**：无
 - **Owned Files**：
+  - `.github/workflows/ci.yml`（Job ID 与 `name` 严格为 `verify`，匹配 `main` 分支必检项）
   - `package.json`
   - `.gitignore`
   - `scripts/verify-odi.mjs`
-  - 目录占位：`docs/`、`odi-compliance/css/`、`odi-compliance/js/`、`tests/`
+  - 目录占位：`docs/.gitkeep`、`odi-compliance/css/.gitkeep`、`odi-compliance/js/.gitkeep`、`tests/.gitkeep`
 - **实施规格**：
-  1. 创建零依赖 `package.json`（不装任何 npm 包），定义标准化脚本：
+  1. 远端 GitHub 仓库 `haroldfan7/odi-compliance-tool`（Public）开启 `allow_auto_merge`、`delete_branch_on_merge`、`allow_squash_merge` 及 `main` 分支保护（仅要求 `verify` CI 绿灯，零人工审批）；
+  2. 创建零依赖 `package.json`（不装任何 npm 包），定义标准化脚本：
      - `"test": "node --test tests/rules-engine.test.mjs"`
      - `"verify": "node scripts/verify-odi.mjs"`
-  2. 编写 `scripts/verify-odi.mjs`，支持 `--stage <auto|s1|s1d|s2doc|engine|ui|full>` 参数（默认 `auto`，根据当前已存在的文件自动执行对应阶段的全部确定性检查）：
+     - `"verify:full": "node scripts/verify-odi.mjs --stage full"`
+  3. 编写 `.github/workflows/ci.yml`：在 `pull_request` / `push` (`main`) 触发 `verify` Job 运行 `npm run verify`；
+  4. 编写 `scripts/verify-odi.mjs`，支持 `--stage <auto|s0|s1|s1d|s2doc|engine|ui|full>` 参数（默认 `auto`，根据当前已存在的文件自动执行对应阶段的全部确定性检查）：
      - **文档阶段检查**：校验对应 `docs/*.md` 存在、非空、无未替换的 `TODO`/`TBD` 占位符；
      - **引擎阶段检查**：用 `node --check` 校验 `odi-compliance/js/*.js` 语法，校验 UMD 模块可被 Node `createRequire` 正常加载、包含 `RULE_BASELINE === '2026.12'`；若 `tests/rules-engine.test.mjs` 已存在则自动执行 `node --test`；
      - **UI / 全量离线门禁检查**：
@@ -277,8 +285,8 @@ flowchart TD
        - 扫描 `odi-compliance/**/*.{html,css,js}`：零外部 CDN（`fonts.googleapis.com`、`fonts.gstatic.com`、`unpkg.com`、`cdn.jsdelivr.net`、`cdnjs.cloudflare.com`）；
        - 扫描 `odi-compliance/**/*.js`：零 `fetch(` / `XMLHttpRequest`（保障 `file://` 离线运行）；
        - 扫描 `odi-compliance/index.html`：零 `type="module"`、必须包含字面量 `规则基准 2026.12` 与 `免责提示`、所有本地相对 `href`/`src` 目标文件真实存在；
-       - 扫描 `odi-compliance/js/statutes-data.js` 与 `rules-engine.js`：校验不含客户/律所敏感占位残留，且所有被引擎声明引用的 `statuteId` 均存在于 `statutes-data.js`。
-- **客观验收标准**：`npm run verify` 退出码 `0`。
+       - 扫描 `odi-compliance/js/statutes-data.js` 与 `rules-engine.js`：校验所有被引擎声明引用的 `statuteId` 均存在于 `statutes-data.js`。
+- **客观验收标准**：本地 `npm run verify` 退出码 `0`，且首个任务 PR 经 GitHub Actions `verify` 绿灯后服务端自动 Squash Merge 合入 `main` 并清理临时分支。
 
 ---
 

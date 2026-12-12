@@ -1,0 +1,14 @@
+{
+  "name": "odi-compliance-tool",
+  "version": "0.1.0",
+  "private": true,
+  "description": "中国对外投资（ODI）全维度合规可视化判断系统（规则基准 2026.12，纯静态零依赖）",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "test": "node --test tests/rules-engine.test.mjs",
+    "verify": "node scripts/verify-odi.mjs",
+    "verify:full": "node scripts/verify-odi.mjs --stage full"
+  }
+}
