@@ -249,7 +249,7 @@ flowchart TD
 | **T03a** | Stage 2 | 编写法条原文库 `statutes-data.js` 与 `presets-data.js` | `T02r` (已确认) | `T03b` | 编码子 Agent A | `node scripts/verify-odi.mjs --stage engine` | `[x]` |
 | **T03b** | Stage 2 | 编写纯函数规则引擎 `rules-engine.js` | `T02r` (已确认) | `T03a` | 编码子 Agent B | `node scripts/verify-odi.mjs --stage engine` | `[x]` |
 | **T04** | Stage 2 | Node 零依赖全场景单测（≥ 35 用例）与引证完整断言 | `T03a, T03b` | `T05a` | 编码子 Agent / 主 Agent | `npm test` | `[x]` |
-| **T05a** | Stage 3 | HTML 骨架、极简「章法」CSS 与 7 维联动表单 `ui-form.js` | `T03a, T03b` | `T04` | 前端编码 Agent | `node scripts/verify-odi.mjs --stage ui` | `[ ]` |
+| **T05a** | Stage 3 | HTML 骨架、极简「章法」CSS 与 7 维联动表单 `ui-form.js` | `T03a, T03b` | `T04` | 前端编码 Agent | `node scripts/verify-odi.mjs --stage ui` | `[x]` |
 | **T05b** | Stage 3 | SVG 可视化路线图、三部门矩阵与新规预警 `ui-views.js` + `app.js` | `T05a` | — | 前端编码 Agent | `node scripts/verify-odi.mjs --stage ui` | `[ ]` |
 | **T06** | Stage 3 | 法条抽屉、Markdown 导出、A4 打印与移动端/微信适配 | `T05b` | — | 前端编码 Agent | `npm run verify` | `[ ]` |
 | **T07** | Stage 4 | 全量离线门禁收口与规则-法条独立核验报告 | `T04, T06` | — | 主 Agent / 核验执行 | `npm run verify` | `[ ]` |
