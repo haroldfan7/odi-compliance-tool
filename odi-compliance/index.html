@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>中国对外投资（ODI）全维度合规可视化判断系统</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="page-shell">
+<header class="site-header">
+<div class="header-top"><a id="back-hub-link" class="back-link" href="../../tools/04-odi-compliance">← 返回工具说明</a><span class="version-badge">规则基准 2026.12</span></div>
+<h1 class="site-title">中国对外投资（ODI）全维度合规可视化判断系统</h1>
+<p class="site-subtitle">国务院令 837 号 · 发改委令 49 号 · 商务部令 3 号 · 外汇局 2024 指引 / 37 号文</p>
+</header>
+<section id="preset-bar" class="preset-bar" aria-label="快捷场景预设">
+<div class="preset-head"><span class="section-kicker">快捷场景</span><div id="preset-pills" class="preset-pills" role="group"></div><button type="button" id="reset-form-btn" class="btn-ghost">重置</button></div>
+<p id="preset-desc" class="preset-desc">选择场景预设或调整 7 维条件，实时计算境内合规路径。</p>
+</section>
+<main class="main-layout">
+<section class="panel">
+<div class="panel-header"><h2 class="panel-title">七维合规条件输入</h2><span class="panel-meta">本地实时重算</span></div>
+<form id="odi-form" novalidate>
+<div class="form-grid">
+<div><label for="f-investorType">1. 投资主体</label><select id="f-investorType"><option value="private_or_fdi">民营及外商投资企业</option><option value="central_soe">中央管理企业(央企)</option><option value="local_soe">地方国有企业</option><option value="partnership_or_other">有限合伙及其他组织</option><option value="resident_individual">境内居民个人</option><option value="financial_institution">境内金融机构</option></select></div>
+<div><label for="f-transactionType">2. 交易形态</label><select id="f-transactionType"><option value="direct_new_or_ma">直接新设/并购境外企业</option><option value="capital_increase">已有境外企业增资</option><option value="offshore_reinvestment">受控境外企业再投资</option><option value="internal_restructure">内部股权划转/层级调整</option><option value="round_trip_spv">返程投资(红筹/VIE SPV)</option><option value="change_or_termination">存量变更/延期/终止注销</option></select></div>
+<div><label for="f-amountUsdWan">3. 中方投资额(万美元)</label><div class="amount-row"><input id="f-amountUsdWan" type="number" min="0" step="any" placeholder="选填如2000"><select id="f-amountTier" aria-label="金额分档"><option value="under_300m">&lt;3亿美元</option><option value="gte_300m">≥3亿美元</option><option value="mega">特大额(核实)</option><option value="zero">零对价/无出资</option></select></div><p id="amount-yi-hint" class="field-hint">未填写具体金额，按分档估算</p></div>
+<div><label for="f-fundingMode">6. 资金与出资方式</label><select id="f-fundingMode"><option value="domestic_fx_or_rmb">境内自有外汇/购汇/人民币</option><option value="domestic_non_cash">境内实物/股权/债权/知产</option><option value="offshore_funds">境外留存利润/融资(不出境)</option><option value="neibaowaidai">境内融资担保(内保外贷)</option><option value="zero_consideration">无对价划转/零新增出资</option></select></div>
+<div><label for="f-industryCategory">4. 行业类别</label><select id="f-industryCategory"><option value="general">一般非敏感行业</option><option value="sensitive">敏感行业(发改委目录)</option><option value="offshore_finance">境外金融企业</option></select></div>
+<div><label for="f-destinationType">5. 投资目的地</label><select id="f-destinationType"><option value="general">一般建交国家与地区</option><option value="sensitive">敏感国家与地区</option></select></div>
+</div>
+<div id="sensitive-industry-group" class="sub-box is-hidden"><div class="sub-box-title">敏感行业目录(发改外资〔2018〕251号，勾选即核准)</div><div id="sensitive-industry-list" class="check-grid"></div></div>
+<div id="sensitive-dest-group" class="sub-box is-hidden"><label for="f-sensitiveDestReason" class="sub-box-title">敏感目的地情形</label><select id="f-sensitiveDestReason"><option value="none">其他敏感国家/地区</option><option value="no_diplomatic_ties">未建交国家</option><option value="war_or_unrest">战争/内乱国家/地区</option><option value="sanctions_or_treaty">国际条约/制裁限制地区</option></select></div>
+<div class="security-strip"><span class="strip-label">安全与管制：</span><label><input type="checkbox" id="f-nationalSecurity"> 涉国家安全</label><label><input type="checkbox" id="f-techExportControl"> 关键技术出口管制(含跨境服务)</label><label><input type="checkbox" id="f-importantData"> 重要数据出境</label></div>
+<details id="details-accordion" class="details-accordion"><summary class="accordion-summary"><span>7. 存量状态与细项排查</span><span class="accordion-tip">划转/再投资/变更/补登记时展开</span></summary><div class="accordion-body"><div class="check-grid"><label><input type="checkbox" id="f-firstTierChanged"> 境外第一层级新设/变更</label><label><input type="checkbox" id="f-mofcomCertChanged"> 《境外投资证书》事项变化</label><label><input type="checkbox" id="f-ndrcMajorChanged"> 发改重大变更(±20%/≥1亿美元等)</label><label><input type="checkbox" id="f-deFactoControl"> 实质控制穿透(表决权&lt;50%实际控制)</label><label class="check-danger"><input type="checkbox" id="f-alreadyInvestedWithoutReg"> 已先出资/已设立未登记</label></div><div id="change-subtype-group" class="sub-inline is-hidden"><label for="f-changeSubType">存量变更子类：</label><select id="f-changeSubType"><option value="change">重大事项变更(换证/变更)</option><option value="extend">有效期延期</option><option value="terminate">终止/注销退出</option><option value="none">未指定</option></select></div></div></details>
+</form>
+</section>
+<section id="verdict-banner" class="verdict-banner" aria-live="polite"></section>
+<section id="roadmap-section" class="panel"><div class="panel-header"><h2 class="panel-title">视图 A · 五阶段合规路线图</h2><span class="panel-meta">点击节点定位部门明细</span></div><div id="roadmap-svg-host" class="roadmap-host"></div></section>
+<section id="warnings-section" class="panel"><div class="panel-header"><h2 class="panel-title">视图 C · 2026.12 新规预警与红线</h2><span class="panel-meta">按风险优先级排序</span></div><div id="warnings-list" class="warnings-list"></div></section>
+<section id="matrix-section" class="panel"><div class="panel-header"><h2 class="panel-title">视图 B · 三部门及延伸边界义务矩阵</h2><span class="panel-meta">点击法条胶囊看原文</span></div><div id="matrix-table-host" class="matrix-host"></div></section>
+<section id="export-bar" class="export-bar"><div class="export-actions"><button type="button" id="copy-md-btn" class="btn-primary">复制 Markdown 底稿</button><button type="button" id="print-report-btn" class="btn-secondary">打印 A4 初筛底稿</button><button type="button" id="open-all-statutes-btn" class="btn-secondary">全部法条浏览</button></div><span id="export-feedback" class="export-feedback" role="status" aria-live="polite"></span></section>
+</main>
+<footer class="site-footer"><div class="footer-meta">规则基准 2026.12 · 纯静态本地运行 · 零外发请求</div><p class="disclaimer"><strong>免责提示</strong>：本工具仅作境内合规程序初筛参考，不构成正式法律意见，不涵盖境外属地法及监管窗口非公开实操承诺。</p></footer>
+</div>
+<div id="statute-drawer" class="drawer" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="drawer-title"><div id="drawer-backdrop" class="drawer-backdrop"></div><aside class="drawer-panel"><header class="drawer-header"><h2 id="drawer-title" class="drawer-title">现行法条原文速查</h2><button type="button" id="drawer-close-btn" class="btn-ghost">关闭 ✕</button></header><div class="drawer-filters"><select id="drawer-dept-filter" aria-label="部门筛选"><option value="all">全部部门</option><option value="state_council">国务院(837号令)</option><option value="ndrc">发改委(49号令)</option><option value="mofcom">商务部(3号令/2018)</option><option value="safe">外汇局(2024/37/13)</option><option value="extended">国资/金融/安全边界</option></select><input id="drawer-search-input" type="search" placeholder="搜索条号、文号或关键词"></div><div id="drawer-body" class="drawer-body"></div></aside></div>
+<script src="js/statutes-data.js"></script><script src="js/presets-data.js"></script><script src="js/rules-engine.js"></script><script src="js/ui-form.js"></script>
+</body></html>
