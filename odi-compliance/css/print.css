@@ -1,0 +1,21 @@
+@page{size:A4 portrait;margin:12mm}
+html,body{background:#FFF!important;color:#111!important;font-size:10pt!important;line-height:1.45!important}
+.page-shell{max-width:none!important;padding:0!important}
+.back-link,#preset-bar,#input-section,#export-bar,#statute-drawer,.panel-meta{display:none!important}
+.print-only{display:block!important}
+.site-header{margin-bottom:8pt;padding-bottom:6pt;border-bottom:1pt solid #999}
+.site-title{font-size:15pt!important}
+.site-subtitle,.version-badge,.verdict-stats,.ob-deadline,.auth-time,.site-footer{font-size:8.5pt!important}
+.main-layout{gap:8pt!important}
+.panel,.verdict-banner{padding:8pt 10pt!important;border:.75pt solid #CCC!important;background:#FFF!important;break-inside:avoid}
+#matrix-section,#warnings-section,#print-statutes-list{break-inside:auto}
+.roadmap-host,.matrix-host{overflow:visible!important}
+.roadmap-svg{width:100%!important;min-width:0!important}
+.matrix-table{font-size:8.5pt!important;table-layout:auto!important}
+.matrix-table th,.matrix-table td{padding:4pt 5pt!important;border:.5pt solid #BBB!important}
+.matrix-table tr,.warning-item,.ob-item,.print-citations li{break-inside:avoid;page-break-inside:avoid}
+.warning-item{padding:5pt 8pt!important;background:#FFF!important}
+.statute-pill{background:#FFF!important;border:.5pt solid #AAA!important;color:#333!important;padding:0 3pt!important;font-size:7.5pt!important}
+.print-summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:3pt 12pt;font-size:9pt;margin-top:4pt}
+.print-citations{margin:4pt 0 0;padding-left:14pt;font-size:8pt;line-height:1.4}
+.site-footer{margin-top:8pt;padding-top:6pt;border-top:.75pt solid #999}
