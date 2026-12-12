@@ -45,8 +45,15 @@ function openStatute(id){
   if($('drawer-search-input'))$('drawer-search-input').value='';
   toggleDrawer(true);renderDrawer(hitId);
 }
-function openAll(){hitId=null;toggleDrawer(true);renderDrawer(null)}
+function openAll(){openStatute(null)}
 function closeDrawer(){toggleDrawer(false)}
+
+function indLabels(tags){
+  if(!Array.isArray(tags)||!tags.length)return '';
+  var opts=r.ODI_SENSITIVE_INDUSTRY_OPTIONS||(r.ODI_PRESETS&&r.ODI_PRESETS.SENSITIVE_INDUSTRY_OPTIONS)||[],m={};
+  for(var i=0;i<opts.length;i+=1)m[opts[i].value]=opts[i].label;
+  return '（'+tags.map(function(t){return m[t]||t}).join('、')+'）';
+}
 
 function sumInput(inp){
   var d=inp.details||{},s=inp.securityFlags||{},sec=[],det=[];
@@ -63,7 +70,7 @@ function sumInput(inp){
     ['投资主体',optTxt('investorType',inp.investorType)],
     ['交易形态',optTxt('transactionType',inp.transactionType)],
     ['中方投资额',optTxt('amountTier',inp.amountTier)+(inp.amountUsdWan!==null?'（'+inp.amountUsdWan+' 万美元）':'')],
-    ['行业类别',optTxt('industryCategory',inp.industryCategory)],
+    ['行业类别',optTxt('industryCategory',inp.industryCategory)+indLabels(inp.sensitiveIndustryTags)],
     ['投资目的地',optTxt('destinationType',inp.destinationType)+(inp.destinationType==='sensitive'&&inp.sensitiveDestReason!=='none'?'（'+optTxt('sensitiveDestReason',inp.sensitiveDestReason)+'）':'')],
     ['资金方式',optTxt('fundingMode',inp.fundingMode)],
     ['安全管制',sec.length?sec.join('、'):'无'],
@@ -71,7 +78,7 @@ function sumInput(inp){
   ];
 }
 function buildMarkdown(res){
-  var v=res.overallVerdict||{},map=db(),fc=function(a){return a&&a.length?a.map(function(x){return x.title+(x.deadline?'（'+x.deadline+'）':'')}).join('；'):'—'};
+  var v=res.overallVerdict||{},map=db(),stL={approval:'[核准]',required:'[必办]',verify:'[核实]',bypass:'[旁路]'},fc=function(a){return a&&a.length?a.map(function(x){return (stL[x.status]||'')+x.title+(x.deadline?'（'+x.deadline+'）':'')}).join('；'):'—'};
   var o=['# 中国对外投资（ODI）全维度合规初筛底稿','','> **规则基准**：'+(res.meta&&res.meta.ruleBaseline||'2026.12'),'','## 一、七维输入条件','','| 维度 | 条件 |','| :--- | :--- |'];
   sumInput(res.normalizedInput||{}).forEach(function(p){o.push('| '+p[0]+' | '+mdC(p[1])+' |')});
   o.push('','## 二、总体定性','','- **核心定性**：'+(v.headline||''),'- **路径摘要**：'+(v.summary||''),'','## 三、五阶段路线图','','| 阶段 | 状态 | 核心结论 |','| :--- | :--- | :--- |');

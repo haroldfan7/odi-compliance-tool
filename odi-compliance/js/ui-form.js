@@ -12,10 +12,10 @@ var tagsHost=function(){return $('sensitive-industry-list')};
 
 function syncHint(){
   var v=F('amountUsdWan').value.trim(),n=Number(v);
-  $('amount-yi-hint').textContent=!v?'未填写具体金额，按分档估算':(Number.isFinite(n)&&n>=0?'折合 '+((n/10000).toFixed(4).replace(/\.?0+$/,'')||'0')+' 亿美元':'请输入非负数字（万美元）');
+  $('amount-yi-hint').textContent=!v?'未填写具体金额，按分档估算':(Number.isFinite(n)&&n>=0?'折合 '+((n/10000).toFixed(6).replace(/\.?0+$/,'')||'0')+' 亿美元':'请输入非负数字（当前按右侧分档估算）');
 }
 function syncVis(){
-  $('sensitive-industry-group').classList.toggle('is-hidden',F('industryCategory').value!=='sensitive');
+  $('sensitive-industry-group').classList.toggle('is-hidden',F('industryCategory').value==='general');
   $('sensitive-dest-group').classList.toggle('is-hidden',F('destinationType').value!=='sensitive');
   $('change-subtype-group').classList.toggle('is-hidden',F('transactionType').value!=='change_or_termination');
 }
@@ -41,7 +41,7 @@ function renderLists(){
 }
 function getInput(){
   var v=F('amountUsdWan').value.trim(),n=v===''?null:Number(v),tx=F('transactionType').value,tags=[],sec={},det={};
-  if(F('industryCategory').value==='sensitive')tagsHost().querySelectorAll('input:checked').forEach(function(el){tags.push(el.value)});
+  if(F('industryCategory').value!=='general')tagsHost().querySelectorAll('input:checked').forEach(function(el){tags.push(el.value)});
   SEC.forEach(function(k){sec[k]=F(k).checked});
   DET.forEach(function(k){det[k]=F(k).checked});
   det.changeSubType=tx==='change_or_termination'?F('changeSubType').value:'none';
@@ -77,7 +77,7 @@ function onMutate(e){
     if(s!==''&&(!Number.isFinite(n)||n<0||(tier==='zero'&&n!==0)||(tier==='under_300m'&&(n===0||n>=30000))||((tier==='gte_300m'||tier==='mega')&&n<30000)))a.value='';
     syncHint();
   }else if(t===F('industryCategory')){
-    if(t.value!=='sensitive')tagsHost().querySelectorAll('input').forEach(function(el){el.checked=false});
+    if(t.value==='general')tagsHost().querySelectorAll('input').forEach(function(el){el.checked=false});
     syncVis();
   }else if(t===F('destinationType')){
     if(t.value!=='sensitive')F('sensitiveDestReason').value='none';
@@ -105,6 +105,7 @@ function init(opts){
   renderLists();
   $('preset-pills').addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.preset-pill');if(b)applyPreset(b.dataset.presetId)});
   $('reset-form-btn').addEventListener('click',reset);
+  $('odi-form').addEventListener('submit',function(e){e.preventDefault()});
   $('odi-form').addEventListener('input',function(e){if(e.target===F('amountUsdWan'))onMutate(e)});
   $('odi-form').addEventListener('change',function(e){if(e.target!==F('amountUsdWan'))onMutate(e)});
   setInput(r.ODIRuleEngine.DEFAULT_INPUT);ok=true;

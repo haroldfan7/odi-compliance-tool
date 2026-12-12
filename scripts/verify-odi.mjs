@@ -472,13 +472,30 @@ if (shouldRunUiChecks) {
       for (const relReq of [
         'css/styles.css',
         'css/print.css',
-        'js/app.js',
+        'js/ui-form.js',
         'js/ui-views.js',
         'js/ui-drawer-export.js',
+        'js/app.js',
         'README.md',
       ]) {
         if (!fs.existsSync(path.join(appDir, relReq))) {
           fail(`full 模式缺少必要产物: odi-compliance/${relReq}`);
+        }
+      }
+      const manifestFile = path.join(rootDir, 'tool-manifest.json');
+      if (!fs.existsSync(manifestFile)) {
+        fail('full 模式缺少发布清单: tool-manifest.json');
+      } else {
+        try {
+          const mf = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
+          const allInc = [...(mf.webIncludes || []), ...(mf.zipIncludes || [])];
+          if (allInc.some((x) => /^(?:docs|tests|scripts)(?:\/|$)/.test(String(x)))) {
+            fail('tool-manifest.json 白名单违规：严禁纳入 docs/tests/scripts');
+          } else {
+            pass('发布清单白名单检查', `tool-manifest.json entryDir=${mf.entryDir}`);
+          }
+        } catch (err) {
+          fail(`tool-manifest.json JSON 解析失败: ${err.message}`);
         }
       }
       const auditReportFile = path.join(docsDir, '规则与法条独立核验报告.md');

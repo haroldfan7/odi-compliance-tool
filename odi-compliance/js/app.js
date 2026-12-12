@@ -21,6 +21,9 @@ function evaluateAndRender(input){
 function getCurrentResult(){return currentResult}
 
 function boot(){
+  if(typeof location!=='undefined'&&location.protocol==='file:'){
+    var bk=document.getElementById('back-hub-link');if(bk)bk.style.display='none';
+  }
   if(!r.ODIForm||!r.ODIRuleEngine||!r.ODIViews)return;
   if(r.ODIDrawerExport&&typeof r.ODIDrawerExport.init==='function'){
     r.ODIDrawerExport.init({getResult:getCurrentResult});
